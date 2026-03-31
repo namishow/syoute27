@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>日本史：経済発展と戦国大名テスト</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Kiwi+Maru:wght@400;500&family=Noto+Sans+JP:wght@400;700&display=swap');
+        
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: #f3e5ab; /* 黄金色の和紙イメージ */
+            background-image: url("https://www.transparenttextures.com/patterns/natural-paper.png");
+            min-height: 100vh;
+        }
+
+        .japanese-style {
+            font-family: 'Kiwi Maru', serif;
+        }
+
+        .main-card {
+            background: #ffffff;
+            box-shadow: 0 15px 35px rgba(139, 69, 19, 0.2);
+            border: 5px double #8b4513;
+        }
+
+        .option-btn {
+            transition: all 0.2s ease;
+            border: 2px solid #d2b48c;
+            background: #fffaf0;
+        }
+
+        .option-btn:hover {
+            transform: translateY(-2px);
+            border-color: #8b4513;
+            background-color: #fdf5e6;
+        }
+
+        .correct { background-color: #d1fae5 !important; border-color: #10b981 !important; color: #065f46; }
+        .wrong { background-color: #fee2e2 !important; border-color: #ef4444 !important; color: #991b1b; }
+
+        .kamon-bg {
+            position: absolute;
+            top: -20px;
+            right: -20px;
+            font-size: 120px;
+            opacity: 0.05;
+            color: #8b4513;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body class="p-4 flex items-center justify-center">
+
+    <div id="app" class="w-full max-w-2xl main-card rounded-2xl p-6 md:p-10 relative overflow-hidden">
+        <i class="fa-solid fa-gear kamon-bg"></i>
+
+        <!-- Start Screen -->
+        <div id="start-screen" class="text-center py-8">
+            <div class="mb-6 inline-block p-4 bg-yellow-100 rounded-full">
+                <i class="fa-solid fa-coins text-5xl text-yellow-600"></i>
+            </div>
+            <h1 class="text-3xl md:text-4xl font-bold text-yellow-900 mb-6 japanese-style">
+                経済の発展と戦国大名<br><span class="text-xl">— 乱世の秩序と繁栄 —</span>
+            </h1>
+            <p class="text-slate-700 mb-8 leading-relaxed font-medium">
+                三毛作の普及から特産品の誕生、<br>
+                そして戦国大名たちの「分国法」まで。<br>
+                資料の内容をマスターして、得点アップを目指そう！
+            </p>
+            <button onclick="quiz.start()" class="bg-yellow-700 hover:bg-yellow-800 text-white font-bold py-4 px-12 rounded-full shadow-lg transition-transform active:scale-95 text-lg">
+                いざ、出陣！
+            </button>
+        </div>
+
+        <!-- Quiz Screen -->
+        <div id="quiz-screen" class="hidden">
+            <div class="flex justify-between items-center mb-6 border-b-2 border-yellow-200 pb-3">
+                <span class="text-yellow-900 font-bold japanese-style text-lg">其の <span id="q-idx">1</span> 問</span>
+                <span id="score-badge" class="bg-yellow-800 text-white px-4 py-1 rounded-full text-sm font-bold shadow-inner">
+                    正解数: 0
+                </span>
+            </div>
+
+            <div class="mb-8">
+                <p id="question-text" class="text-xl font-bold text-slate-800 leading-relaxed mb-8"></p>
+                <div id="options" class="grid grid-cols-1 gap-4"></div>
+            </div>
+
+            <div id="feedback" class="hidden p-5 rounded-xl mb-4 text-center font-bold text-lg animate-bounce"></div>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="result-screen" class="hidden text-center py-8">
+            <h2 class="text-3xl font-bold text-yellow-900 mb-6 japanese-style">戦績報告</h2>
+            <div class="inline-block p-8 bg-yellow-50 rounded-full border-4 border-yellow-200 mb-6">
+                <div class="text-6xl font-bold text-yellow-700" id="final-score">0 / 10</div>
+            </div>
+            <p id="comment" class="text-xl text-slate-700 mb-8 font-bold leading-relaxed"></p>
+            <button onclick="location.reload()" class="bg-yellow-800 text-white py-4 px-10 rounded-full font-bold hover:bg-yellow-900 transition-all shadow-lg">
+                再び挑む
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const quizData = [
+            { q: "室町時代、畿内などで始まった、年に3回異なる作物を作る農法は？", o: ["二毛作", "三毛作", "一毛作", "輪作"], a: 1 },
+            { q: "応仁の乱後、月に6回開催されるようになった定期市は？", o: ["三斎市", "四斎市", "五斎市", "六斎市"], a: 3 },
+            { q: "卸売や商人宿、輸送などを営んだ業者は？", o: ["問屋", "見世棚", "座", "株仲間"], a: 0 },
+            { q: "京都の西軍の陣地に由来し、高級織物の産地として知られる場所は？", o: ["博多", "堺", "西陣", "山口"], a: 2 },
+            { q: "戦国大名が領国内に定めた独自の基本法を何という？", o: ["御成敗式目", "武家諸法度", "分国法", "公事方御定書"], a: 2 },
+            { q: "「今川仮名目録」を制定した大名は？", o: ["今川氏親", "武田信玄", "北条早雲", "大内義隆"], a: 0 },
+            { q: "争った当事者両方を処罰する、分国法に見られる原則は？", o: ["縁坐", "喧嘩両成敗", "自検断", "地縁"], a: 1 },
+            { q: "朝倉氏の本拠地で、京都の文化が流入した有名な城下町は？", o: ["小田原", "山口", "一乗谷", "春日山"], a: 2 },
+            { q: "安芸の国人から台頭し、中国地方を統一した知将は？", o: ["尼子経久", "毛利元就", "陶晴賢", "大友義鎮"], a: 1 },
+            { q: "土地の広さや収穫量を調査し、家臣の軍役を決定することを何という？", o: ["検地", "踏査", "測量", "公事"], a: 0 }
+        ];
+
+        // Sound System (Web Audio API)
+        const audio = {
+            ctx: null,
+            init() { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); },
+            play(freq, type, dur, sweep = 0) {
+                if(!this.ctx) this.init();
+                const o = this.ctx.createOscillator();
+                const g = this.ctx.createGain();
+                o.type = type;
+                o.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                if(sweep) o.frequency.exponentialRampToValueAtTime(freq + sweep, this.ctx.currentTime + dur);
+                g.gain.setValueAtTime(0.1, this.ctx.currentTime);
+                g.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + dur);
+                o.connect(g); g.connect(this.ctx.destination);
+                o.start(); o.stop(this.ctx.currentTime + dur);
+            },
+            correct() { 
+                this.play(523.25, 'sine', 0.2); // C5
+                setTimeout(() => this.play(659.25, 'sine', 0.3), 100); // E5
+            },
+            wrong() { 
+                this.play(200, 'square', 0.4, -50); 
+            }
+        };
+
+        const quiz = {
+            idx: 0,
+            score: 0,
+            locked: false,
+
+            start() {
+                document.getElementById('start-screen').classList.add('hidden');
+                document.getElementById('quiz-screen').classList.remove('hidden');
+                this.render();
+            },
+
+            render() {
+                this.locked = false;
+                const data = quizData[this.idx];
+                document.getElementById('q-idx').innerText = (this.idx + 1).toString().padStart(2, '0');
+                document.getElementById('question-text').innerText = data.q;
+                document.getElementById('feedback').classList.add('hidden');
+                
+                const container = document.getElementById('options');
+                container.innerHTML = '';
+                data.o.forEach((txt, i) => {
+                    const b = document.createElement('button');
+                    b.className = "option-btn w-full text-left p-5 rounded-xl font-bold flex items-center shadow-sm";
+                    b.innerHTML = `
+                        <span class="bg-yellow-800 text-white w-8 h-8 rounded-full flex items-center justify-center mr-4 text-sm shrink-0">
+                            ${String.fromCharCode(65 + i)}
+                        </span> 
+                        <span>${txt}</span>
+                    `;
+                    b.onclick = () => this.check(i, b);
+                    container.appendChild(b);
+                });
+            },
+
+            check(choice, btn) {
+                if (this.locked) return;
+                this.locked = true;
+
+                const correct = quizData[this.idx].a;
+                const fb = document.getElementById('feedback');
+                fb.classList.remove('hidden');
+
+                if (choice === correct) {
+                    this.score++;
+                    audio.correct();
+                    btn.classList.add('correct');
+                    fb.innerHTML = "✨ 正解！ 見事なり！";
+                    fb.className = "p-4 rounded-xl mb-4 text-center font-bold text-green-700 bg-green-50 border-2 border-green-200 animate-pulse";
+                    document.getElementById('score-badge').innerText = `正解数: ${this.score}`;
+                } else {
+                    audio.wrong();
+                    btn.classList.add('wrong');
+                    fb.innerHTML = `❌ 不覚！ 正解は「${quizData[this.idx].o[correct]}」`;
+                    fb.className = "p-4 rounded-xl mb-4 text-center font-bold text-red-700 bg-red-50 border-2 border-red-200";
+                }
+
+                setTimeout(() => {
+                    this.idx++;
+                    if (this.idx < quizData.length) this.render();
+                    else this.finish();
+                }, 1800);
+            },
+
+            finish() {
+                document.getElementById('quiz-screen').classList.add('hidden');
+                document.getElementById('result-screen').classList.remove('hidden');
+                document.getElementById('final-score').innerText = `${this.score} / ${quizData.length}`;
+                
+                let comment = "";
+                if (this.score === 10) comment = "【天下一の知将】<br>非の打ち所なし！領国の発展は間違いありません。";
+                else if (this.score >= 8) comment = "【有力大名】<br>経済と法を熟知していますね。天下統一も近いです。";
+                else if (this.score >= 5) comment = "【新進気鋭の国人】<br>基礎はできています。分国法の詳細を復習しましょう。";
+                else comment = "【修行の身】<br>資料の「戦国大名一覧」をもう一度読み込んでみましょう。";
+                
+                document.getElementById('comment').innerHTML = comment;
+            }
+        };
+    </script>
+</body>
+</html>
